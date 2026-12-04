@@ -116,14 +116,22 @@ var NM=document.getElementById("nm"),WD=document.getElementById("wd"),ST=documen
 try{NM.value=localStorage.getItem("ivname")||"";WD.value=localStorage.getItem("ivward")||""}catch(e){}
 function keep(){try{localStorage.setItem("ivname",NM.value);localStorage.setItem("ivward",WD.value)}catch(e){}}
 NM.oninput=WD.oninput=keep;
+var SHEET_URL="";/* paste your Google Apps Script web app URL between the quotes */
+var SHEET_KEY="change-me";/* must match KEY in Code.gs */
 var db=null,user=null,me=null,admin=false;
 (async function(){
 try{if(typeof claude==="undefined")throw 0;user=await claude.use("user");db=await claude.use("db");
 if(user){me=await user.id();admin=!!(await user.canEdit())}}catch(e){}
 if(admin)document.getElementById("restab").hidden=false;
-ST.textContent=(db&&me)?"Your scores are sent to your educator. Enter your name and ward so they count.":"Scores stay on this device only (open the shared link while signed in to send them to your educator).";
+ST.textContent=SHEET_URL?"Your scores are saved to your educator. Enter your name and ward so they count.":(db&&me)?"Your scores are sent to your educator. Enter your name and ward so they count.":"Scores stay on this device only (open the shared link while signed in to send them to your educator).";
 })();
+function toSheet(m,sc){
+if(!SHEET_URL)return false;
+if(!NM.value.trim()){ST.textContent="Scores were not sent: enter your name first.";return true}
+try{fetch(SHEET_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({key:SHEET_KEY,name:NM.value.trim(),ward:WD.value.trim(),mode:m,score:sc,total:deck.length})});ST.textContent="Score sent to your educator."}catch(e){ST.textContent="Could not send score."}
+return true}
 async function report(m,sc){
+if(toSheet(m,sc))return;
 if(!db||!me||!NM.value.trim()){if(db&&me&&!NM.value.trim())ST.textContent="Scores were not sent: enter your name first.";return}
 try{var ref=db.collection("results").doc(me),snap=await ref.get(),d=(snap.exists&&snap.data())||{},b=d.best||{},p=d.plays||{};
 if(!b[m]||sc>b[m])b[m]=sc;p[m]=(p[m]||0)+1;
